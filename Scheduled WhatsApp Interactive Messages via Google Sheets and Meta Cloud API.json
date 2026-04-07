@@ -1,0 +1,386 @@
+{
+  "name": "Scheduled WhatsApp Interactive Messages via Google Sheets and Meta Cloud API",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "* * * * *"
+            }
+          ]
+        }
+      },
+      "id": "f23bc01f-51ba-4259-a9ce-e1018a4a0946",
+      "name": "Every 1 Minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        256,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1DT1CDZozzR7888QVchH5W-me9P_4SiJeVp8j4jEk3zA",
+          "mode": "list",
+          "cachedResultName": "Untitled spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DT1CDZozzR7888QVchH5W-me9P_4SiJeVp8j4jEk3zA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DT1CDZozzR7888QVchH5W-me9P_4SiJeVp8j4jEk3zA/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "c4cc93a0-e6b9-4c6c-8477-e23a801912ac",
+      "name": "Read Contact List",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        528
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Yw8GsZRG0cQVgz0l",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ !$json.sent || $json.sent.trim() === \"\" || $json.sent === \"empty\" }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1735aba9-ec60-4b20-ad67-3987dfe4b20b",
+      "name": "Time & Sent Filter",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        704,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "9eaca034-2b58-499f-97c0-38af99074a83",
+      "name": "Process One at a Time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        928,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "Name",
+              "value": "={{ $json['Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "Phone",
+              "value": "={{ $json.Phone.toString().replace(/\\+/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "Time",
+              "value": "={{ $json['Time'] }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "rowNumber",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "755c7ea5-47a8-4532-9949-af6afbb91245",
+      "name": "Format Phone Number",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1152,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/1032118386657051/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer EAA2Q0yfZASsMBRDlcbLxZCjJt3UnsHPIY6VaqchfSgGbi5MWcPHj4gO8pjHjlKjxR22utky2AVjPm0gchFWbN0pmiyfkZCsdlZCmaTiZCzPNiJuTFlUdJF3BsbwNFGRwg1iP8ZBdpO1Celjgf83rYenFn5kI1wygOobf2ZAuORePv0W1aZCEnTvZCUHv2wvSNBeHnm53ZB5A9aQXSBvxE95qGITj8ZAYhOXdSKSWvD1raUOv4DZB9RZCZAG0jgpIwDB2BZAG09aQRjBmHJkc4Syz20WdJrT"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "=\n{\n  \"messaging_product\": \"whatsapp\",\n  \"to\": {{$json.Phone}},\n  \"type\": \"interactive\",\n  \"interactive\": {\n    \"type\": \"button\",\n    \"header\": {\n      \"type\": \"image\",\n      \"image\": {\n        \"link\": \"https://i.imgur.com/8Km9tLL.jpg\"\n      }\n    },\n    \"body\": {\n      \"text\": \"Hi {{$json.Name}}, your personalised skincare plan is almost ready...\"\n    },\n    \"action\": {\n      \"buttons\": [\n        {\n          \"type\": \"reply\",\n          \"reply\": {\n            \"id\": \"share_photo\",\n            \"title\": \"Share Photo Now\"\n          }\n        }\n      ]\n    }\n  }\n}",
+        "options": {}
+      },
+      "id": "ad46982b-f17f-4ccc-a7cf-3d50590eaf8e",
+      "name": "Send WhatsApp Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1376,
+        304
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1DT1CDZozzR7888QVchH5W-me9P_4SiJeVp8j4jEk3zA",
+          "cachedResultName": "Untitled spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DT1CDZozzR7888QVchH5W-me9P_4SiJeVp8j4jEk3zA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DT1CDZozzR7888QVchH5W-me9P_4SiJeVp8j4jEk3zA/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sent": "YES"
+          },
+          "matchingColumns": [
+            "sent"
+          ],
+          "schema": [
+            {
+              "id": "sent",
+              "displayName": "sent",
+              "required": false,
+              "defaultMatch": true,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "locationDefine": {
+            "values": {
+              "firstDataRow": "={{ $json.rowNumber }}"
+            }
+          }
+        }
+      },
+      "id": "6926a43d-bb33-4c8a-8dfd-7c5a34b614a3",
+      "name": "Mark as Sent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1600,
+        384
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Yw8GsZRG0cQVgz0l",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "errorMessage",
+              "value": "={{ $json.error.message }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "errorTime",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "failedPhone",
+              "value": "={{ $json['Phone'] }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "failedName",
+              "value": "={{ $json['Name'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1690d1fe-a84b-4df9-ae01-90876fb387f1",
+      "name": "Log Error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1600,
+        576
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every 1 Minute": {
+      "main": [
+        [
+          {
+            "node": "Read Contact List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Contact List": {
+      "main": [
+        [
+          {
+            "node": "Time & Sent Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Time & Sent Filter": {
+      "main": [
+        [
+          {
+            "node": "Process One at a Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process One at a Time": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Format Phone Number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Phone Number": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send WhatsApp Message": {
+      "main": [
+        [
+          {
+            "node": "Mark as Sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark as Sent": {
+      "main": [
+        [
+          {
+            "node": "Process One at a Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Error": {
+      "main": [
+        [
+          {
+            "node": "Process One at a Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ca1cb553-c10b-4387-bf8b-fab258adfd62",
+  "meta": {
+    "instanceId": "06f5e4e200e0204060960dca6835f42bf336ac1a45beaeceb2398cebad17d239"
+  },
+  "id": "6Skqel6Q18imMoRd",
+  "tags": []
+}
